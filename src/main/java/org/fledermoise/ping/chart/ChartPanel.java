@@ -15,6 +15,7 @@ import javax.swing.JPanel;
 public class ChartPanel extends JPanel {
 
     private ChartWindow chartWindow;
+    private static final double HORIZONTAL_CHART_PADDING = 0.02; // 2% padding on each side of the chart
 
     public ChartPanel(ChartWindow chartWindow) {
         super();
@@ -32,7 +33,7 @@ public class ChartPanel extends JPanel {
         int timelineWidth = chartWidth;
         int timelineHeight = totalHeight - chartHeight;
 
-        BufferedImage image = new BufferedImage(getWidth(), getHeight() ,BufferedImage.TYPE_INT_ARGB);
+        BufferedImage image = new BufferedImage(getWidth(), getHeight(), BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = image.createGraphics();
         graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
@@ -56,7 +57,8 @@ public class ChartPanel extends JPanel {
         BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
 
         ArrayList<Integer> pingValues = chartWindow.getPingValues();
-        if (pingValues.size() == 0) return image;
+        if (pingValues.size() == 0)
+            return image;
 
         Graphics2D graphics = image.createGraphics();
         graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -74,15 +76,18 @@ public class ChartPanel extends JPanel {
         }
         graphics.setColor(Color.BLACK);
 
-        pingValue = pingValues.get(0);
-        double lastX = width - pingValues.size() * width / 100;
-        double lastY = height - pingValue * height / 100;
-        for (int i = 1; i < pingValues.size(); i++) {
+        pingValue = pingValues.get(pingValues.size() - 1);
+        double headX = width * (1 - HORIZONTAL_CHART_PADDING);
+        double headY = height - pingValue * height / 100;
+        double lastX = headX;
+        double lastY = headY;
+
+        for (int i = pingValues.size() - 2; i >= 0; i--) {
             pingValue = pingValues.get(i);
-            double x = lastX + width / 100;
+            double x = lastX - width * (1 - 2 * HORIZONTAL_CHART_PADDING) / 100;
             double y = height - pingValue * height / 100;
 
-            if (pingValue != -1 && pingValues.get(i - 1) != -1) {
+            if (pingValue != -1 && pingValues.get(i + 1) != -1) {
                 graphics.drawLine((int) lastX, (int) lastY, (int) x, (int) y);
             }
 
@@ -92,7 +97,7 @@ public class ChartPanel extends JPanel {
 
         if (pingValue != -1) {
             graphics.setColor(Color.GREEN);
-            graphics.drawOval((int) lastX - height / 100, (int) lastY - height / 100, height / 50, height / 50);
+            graphics.drawOval((int) headX - height / 100, (int) headY - height / 100, height / 50, height / 50);
         }
 
         graphics.dispose();
@@ -148,15 +153,16 @@ public class ChartPanel extends JPanel {
         // graphics.fillRect(0, 0, width, height);
         graphics.setColor(Color.BLACK);
 
-        int lineY = height * 1/3;
-        int lineEndYStart = lineY - height / 4;
-        int lineEndYEnd = lineY + height / 4;
+        int lineXStart = (int) (width * HORIZONTAL_CHART_PADDING);
+        int lineXEnd = (int) (width * (1 - HORIZONTAL_CHART_PADDING));
+        int lineY = height * 1 / 3;
+        int tickLength = height / 2;
 
         float strokeWidth = height / 30.0f;
         graphics.setStroke(new BasicStroke(strokeWidth));
-        graphics.drawLine(0, lineY, width, lineY);
-        graphics.drawLine(0, lineEndYStart, 0, lineEndYEnd);
-        graphics.drawLine((int) (width - strokeWidth/2), lineEndYStart, (int) (width - strokeWidth/2), lineEndYEnd);
+        graphics.drawLine(lineXStart, lineY, lineXEnd, lineY);
+        graphics.drawLine(lineXStart, lineY - tickLength, lineXStart, lineY + tickLength);
+        graphics.drawLine(lineXEnd, lineY - tickLength, lineXEnd, lineY + tickLength);
 
         String text = "100 ICMP packets";
         graphics.setFont(new Font("Arial", Font.PLAIN, 100));
@@ -167,15 +173,14 @@ public class ChartPanel extends JPanel {
         fontAscent = graphics.getFontMetrics().getAscent();
         int textWidth = graphics.getFontMetrics().stringWidth(text);
 
-        graphics.drawString(text, (width - textWidth) / 2, (int) (height * 2/3 + fontAscent / 2));
+        graphics.drawString(text, (width - textWidth) / 2, (int) (height * 2 / 3 + fontAscent / 2));
 
         graphics.dispose();
         return image;
     }
 
     @Override
-    protected void paintComponent(Graphics g)
-    {
+    protected void paintComponent(Graphics g) {
         super.paintComponent(g);
         BufferedImage image = draw();
         if (image != null) {
